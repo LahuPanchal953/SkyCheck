@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyCheck – Weather App</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #64cdf7, #0266be);
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* 🔵 Modern Weather Box */
+    .card {
+      border-radius: 20px;
+      padding: 25px;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    }
+
+    .btn-sky {
+      background-color: #027dbe;
+      color: #fff;
+    }
+
+    .btn-sky:hover {
+      background-color: #5dc4f3;
+    }
+
+    #map {
+      height: 350px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    /* History button */
+    .btn-clear-history {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container py-4">
+
+    <h1 class="text-center text-primary mb-4">🌤 SkyCheck</h1>
+
+    <!-- Search Form -->
+    <div class="row justify-content-center mb-4">
+      <div class="col-md-6">
+        <form method="post" class="input-group">
+          <input name="city" id="cityInput" type="text" class="form-control" placeholder="Enter city name..." required>
+          <button type="submit" class="btn btn-sky">Check</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Error -->
+    {% if error %}
+      <div class="alert alert-danger text-center">{{ error }}</div>
+    {% endif %}
+
+    <!-- Map -->
+    <h4 class="text-center mt-4">📍 Select City From Map</h4>
+    <div id="map"></div>
+
+    <!-- Weather Card -->
+    {% if weather %}
+      <div class="row justify-content-center mt-4">
+        <div class="col-md-6">
+          <div class="card text-center">
+            <h3>{{ weather.city }}, {{ weather.country }}</h3>
+            <img src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png" width="100">
+            <h1 class="display-5">{{ weather.temperature }}°C</h1>
+            <p class="lead text-capitalize">{{ weather.description }}</p>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- History -->
+    <div class="mt-5">
+      <h4>🔍 Recent Searches</h4>
+
+      {% if history %}
+        <!-- Clear all button -->
+        <a href="{{ url_for('clear_history') }}" class="btn btn-sm btn-danger btn-clear-history">Clear History</a>
+
+        <ul class="list-group">
+          {% for item in history %}
+            <li class="list-group-item">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted">No recent searches.</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // Initialize map
+    var map = L.map('map').setView([20.5937, 78.9629], 5); // India center
+
+    // Load map tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+    }).addTo(map);
+
+    // When user clicks map → fetch city name
+    map.on('click', async function(e) {
+      let lat = e.latlng.lat;
+      let lon = e.latlng.lng;
+
+      let url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
+      let res = await fetch(url);
+      let data = await res.json();
+
+      if (data.address.city || data.address.town || data.address.village) {
+        let city = data.address.city || data.address.town || data.address.village;
+        document.getElementById('cityInput').value = city;
+      }
+    });
+  </script>
+</body>
+</html>
